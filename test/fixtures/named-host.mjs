@@ -39,7 +39,7 @@ export function namedHost({ enabled = true } = {}) {
     const parentOptions = { provider: 'parent-provider', model: 'parent-model' };
     const parent = liveAgent('lead', parentOptions, { header: { config: parentOptions }, snapshotEvents: () => [] });
     agents.set(parent.id, parent);
-    const provider = { name: 'spawn', prepareContinuable: request => request };
+    const provider = { name: 'spawn', continuable: true, prepareContinuable: request => request };
     let toggles = 0;
     const teams = {
         isEnabled: () => enabled,

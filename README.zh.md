@@ -7,7 +7,7 @@
 > 父智能体只负责拆单与验收，执行交给看不到父上下文的独立子会话——**省的是昂贵父模型的执行 token**。
 > 不预置角色、不写剧本：**谁干活、用什么模型，由你把关**。
 
-**版本兼容（0.5.1）：** 已包含 DSH **0.2.2-rc.2** 兼容修复，保留 **0.2.2-rc.1** / **0.2.1-rc.5** 的原有兼容路径；宿主仍是 RC，未调用真实模型完成端到端验收。声明的 `engines.dsh` 为 `>=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-0 <0.3.0-0`，Node.js 需 `^22.19.0 || >=24.0.0`。旧版本界面及安装记录仅适用于当时的包。
+**版本兼容（0.6.0）：** 新增 ACP 模型力工与外部 ACP 子智能体通道；声明的 `engines.dsh` 放宽为 `>=0.2.0-rc.1`，当前宿主 DSH `0.3.0-rc.2` 可加载，原有 `0.2.1` / `0.2.2` 兼容路径不变；Node.js 需 `^22.19.0 || >=24.0.0`。宿主仍是 RC，未调用真实模型完成端到端验收。旧版本界面及安装记录仅适用于当时的包。
 
 **定位变化（重要）**：DSH 现已内置**原生多 Agent 编队**（持久具名 teammate、peer 消息、共享任务板、Web 面板）。本插件**不再宣称「补齐编队空缺」**，而是架在原生能力之上的一层薄编排：**按模型派单 + 逐单独立验收 + 返工闭环**。两者并存互补，不互相替代；原生编队管「一支队伍怎么协作」，包工头管「这批活分别用哪个模型、谁逐单签收」。若你只需要具名队友协作，请直接用原生编队。
 
@@ -54,23 +54,22 @@ DSH `0.2.2-rc.2` 的原生具名子智能体已支持创建时选择模型。包
 
 - 离线回归包含新旧宿主严格模拟、全链路派单、模型隔离、取消收尾、纯函数与快照恢复。真实宿主 ASAR 契约和 headless Chrome 测试需配置对应路径；未配置时会明确跳过。**未调用真实模型、未启用真实原生编队**。
 - 0.5.0 新增行为由 `test/optimization.test.mjs` 覆盖：写入范围规范化、重叠检测、验收清单注入、fail 必填 feedback、独立签收标记、看板输出。
+- 0.6.0 新增行为由 `test/acp-support.test.mjs` 覆盖：ACP 提供方识别、延后白名单同步、外部 ACP 通道参数裁剪、工具输出 schema 容忍 null。设置 `DSH_HOST_ASAR` 后，契约测试已对真实 DSH `0.3.0-rc.2` ASAR 重跑；只改了测试夹具，用来建模新宿主的 `provider.continuable` 本地后端判定。
 - **未做**：真实多会话并发派单、真实浏览器响应式交互、真实原生编队启用状态下的端到端、跨 DSH 未来版本兼容性。`0.2.2-rc.2` 使用公开具名子智能体接口；旧宿主保留单次调用作用域的内部兼容桥，**不保证任意未来宿主版本兼容**。
 - 上述新增能力**只有纯函数 / 离线回归覆盖**：`test/checks.test.mjs`（qaRequired、逐项 checks 门禁、budget 与 usage 投影）、`test/ledger-chain.test.mjs`（`chainHash` / `verifyLedger` / anchor 断点），以及 `.github/workflows/ci.yml` 的 Node 22/24 矩阵。**未调用真实模型，也未验证宿主投影 `usage` 用量的准确性。**
 - **为什么能省父模型的钱**：承包商跑在看不到父会话上下文的独立子会话里，执行过程中的文件、命令输出、报错日志与长工具回显**都不进父会话**；父模型只收承包商自报的一份简短交付摘要（要求 ≤2000 字、不贴原文；超限自动重出一次、仍超判失败，不截断、不压缩）和按需查的产物路径，把 token 花在拆单与逐单签收上，而不是亲自干活。子智能体用哪个模型由你在名册决定（甚至可以「跟随父会话」用同一个模型）——省的是**昂贵父模型的执行上下文**，不是靠子模型更便宜。不承诺具体节省幅度、不承诺固定提速、不承诺「模型选择一定落到子会话」（看板用声明/实际回显来自查）。
 
 ## 安装与版本选择
 
-**0.5.1 已包含 DSH `0.2.2-rc.2` 适配；宿主仍是 RC，安装后必须彻底重启 DSH。**
+**0.6.0 可在 DSH `0.3.0-rc.2` 上运行（声明的 `engines.dsh` 为 `>=0.2.0-rc.1`）；宿主仍是 RC，安装后必须彻底重启 DSH。**
 
 | 场景 | DeepSeek Harness | 包工头 |
 | --- | --- | --- |
-| 当前发布适配 | `0.2.2-rc.2` | `0.5.1` |
-| 原有支持范围 | `0.2.1-rc.2` | `0.5.1` |
-| 已复验预览宿主 | `0.2.2-rc.1` | `0.5.1` |
-| 早期已验证兼容桥宿主 | `0.2.1-rc.5` | `0.5.1` |
-| 最低可安装宿主 | `>=0.2.1-rc.2 <0.3.0-0` | `0.5.1` |
+| 当前宿主（已对真实 ASAR 重跑契约测试） | `0.3.0-rc.2` | `0.6.0` |
+| 兼容桥仍面向的早期宿主（本版未复验） | `0.2.1-rc.2` – `0.2.2-rc.2` | `0.6.0` |
+| 最低可安装宿主 | `>=0.2.0-rc.1` | `0.6.0` |
 
-`engines.dsh` 显式覆盖 `0.2.2` 预发布线；CI 验证上表具体宿主，安装器接受不低于最低版本的其它宿主。
+声明的 `engines.dsh` 不设上界，宿主按包含预发布的方式匹配。CI 只跑离线套件；真实 ASAR 契约测试需要设置 `DSH_HOST_ASAR`。
 
 ### 从 GitHub 安装
 
@@ -85,9 +84,9 @@ dsh plugin add Dclef/dsh-agent-foreman
 在**当前 DSH profile 目录**执行：
 
 ```bash
-npm install --save-exact dsh-agent-foreman@0.5.1
+npm install --save-exact dsh-agent-foreman@0.6.0
 # profile 用 pnpm 时：
-pnpm add --save-exact dsh-agent-foreman@0.5.1
+pnpm add --save-exact dsh-agent-foreman@0.6.0
 ```
 
 首次手动安装还要在 profile 的 `package.json` 里把 `"dsh-agent-foreman"` 合并进 `dsh.profile.bundles`（不要覆盖其它插件）。GitHub Release 另附同名 `.tgz` 与 `SHA256SUMS.txt`。离线包、`file:` 开发安装、pnpm 硬链接重链坑见 [docs/INSTALL.md](docs/INSTALL.md)。
@@ -102,13 +101,13 @@ pnpm add --save-exact dsh-agent-foreman@0.5.1
 ## 让 AI 帮你安装（复制下面这段提示词）
 
 ```text
-请帮我安装 DeepSeek Harness 的「包工头」插件 dsh-agent-foreman@0.5.1：
+请帮我安装 DeepSeek Harness 的「包工头」插件 dsh-agent-foreman@0.6.0：
 
-1. 确认我的 DSH 版本符合 >=0.2.1-rc.2 <0.3.0-0，并确认目标 profile。
+1. 确认我的 DSH 版本符合 >=0.2.0-rc.1，并确认目标 profile。
 2. 优先用 dsh plugin add Dclef/dsh-agent-foreman，或在该 profile 目录执行
-   npm install --save-exact dsh-agent-foreman@0.5.1（pnpm 用 pnpm add）。
+   npm install --save-exact dsh-agent-foreman@0.6.0（pnpm 用 pnpm add）。
    首次手动安装要把 "dsh-agent-foreman" 合并进 dsh.profile.bundles，不要覆盖其它插件。
-3. 核实安装版本为 0.5.1；不要声称成功除非读到版本号。
+3. 核实安装版本为 0.6.0；不要声称成功除非读到版本号。
 4. 提醒我完全退出并重启 DSH、新建会话；只刷新网页不会重新加载宿主插件。
 5. 不要修改宿主 ASAR、不要切全局模型、不要编造 CLI 命令。失败时给出原始错误。
 ```
@@ -194,6 +193,15 @@ pnpm add --save-exact dsh-agent-foreman@0.5.1
 **核心差异**：原生编队解决「一支队伍怎么协作」，包工头只补两件它没做的事——**按模型拆单**和**逐单独立验收 + 返工**。内阁模式偏 persona 与可视化，文渊阁偏完整持久化任务系统；三者都比包工头重，可按项目规模选用，不要叠加同一份活。
 
 ## 版本说明
+
+### 0.6.0（2026-12-17）
+
+- **ACP 模型力工**：名册可选 ACP LLM 提供方（如 `antigravity-acp`）——目录识别、延后自动同步白名单、思考等级归一化、团队握手快速失败与自报后优雅收尾。
+- **外部 ACP 子智能体通道**：支持 `cursor` / `acp` / `claude-code` / `codex` 等外部 subagents provider——按能力裁剪 `agentOptions` / `maxDepth`，绕开本地原生团队模式直连 subagents，提示词去掉 `foreman_report` 要求。
+- **修复输出 schema 校验**：`foreman_dispatch` / `foreman_review` / `foreman_status` 的输出 schema 允许 `budget` / `usage` / `deliveryRedo` 为 null，不再因 null 字段报 invalid output。
+- **设置页 UI**：同步宿主明暗主题，新增顶部状态概览与一键同步白名单、提供方分组与一键添加 ACP 力工，修复启用开关、盒模型与响应式布局。
+- **宿主兼容**：声明的 `engines.dsh` 放宽为 `>=0.2.0-rc.1`，当前宿主 DSH `0.3.0-rc.2` 可加载；本次宿主升级没有改动插件运行时代码。可选的真实 ASAR 契约测试夹具改为建模宿主新的 `provider.continuable` 本地后端判定。
+- **262 项测试：260 通过、0 失败、2 跳过**（`DSH_HOST_ASAR` 指向真实 DSH `0.3.0-rc.2` ASAR；默认离线为 252 项、248 通过、0 失败、4 跳过）。新增 `test/acp-support.test.mjs`。未调用真实模型，未做真实浏览器目视验收。
 
 ### 0.5.1（2026-11-14）
 

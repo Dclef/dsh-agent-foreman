@@ -7,7 +7,7 @@
 > The parent only splits work and signs off; execution runs in isolated child sessions that cannot see the parent context — **what you save is the expensive parent model's execution tokens**.
 > No preset roles, no scripted phases: **you decide who works, and with which model**.
 
-**Version compatibility (0.5.1):** includes the **DSH 0.2.2-rc.2 compatibility fix**, retaining the existing **0.2.2-rc.1** / **0.2.1-rc.5** paths. The host is still an RC; no real-model end-to-end verification has been performed. Declared `engines.dsh`: `>=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-0 <0.3.0-0`; Node.js `^22.19.0 || >=24.0.0`. Older UI/install notes apply only to the package they shipped with.
+**Version compatibility (0.6.0):** adds ACP model contractors and an external ACP subagent channel, and relaxes the declared `engines.dsh` to `>=0.2.0-rc.1` so the current DSH `0.3.0-rc.2` host loads it; the existing `0.2.1` / `0.2.2` compatibility paths are unchanged. Node.js `^22.19.0 || >=24.0.0`. The host is still an RC; no real-model end-to-end verification has been performed. Older UI/install notes apply only to the package they shipped with.
 
 **Positioning change (important):** DSH now ships a **native multi-agent team** (durable named teammates, peer messages, shared task board, Web panel). Foreman **no longer claims to fill a "missing team" gap** — it is a thin orchestration layer on top of native capabilities: **model-based dispatch + per-order independent review + rework loop**. The two coexist and complement each other. Native teams handle "how a crew collaborates"; Foreman handles "which model runs each order, and who signs each one off". If you only need named teammates, use the native team directly.
 
@@ -54,23 +54,22 @@ Foreman reads the heavier plugins in the same ecosystem and takes only the few p
 
 - Offline regression covers strict old/new host doubles, full-chain dispatch, model isolation, cancellation cleanup, pure functions and snapshot recovery. Actual host ASAR contracts and headless Chrome tests require their configured paths and explicitly skip otherwise. **No real model was called; native teamwork was not enabled.**
 - 0.5.0 additions are covered by `test/optimization.test.mjs`: scope normalization, overlap detection, checklist injection, feedback-required fails, independent sign-off marker, board output.
+- 0.6.0 additions are covered by `test/acp-support.test.mjs`: ACP provider recognition, deferred whitelist sync, external ACP channel parameter trimming, null-tolerant tool schemas. With `DSH_HOST_ASAR` set, the contract tests were re-run against the real DSH `0.3.0-rc.2` ASAR; only their doubles changed, to model the host's `provider.continuable` local-backend flag.
 - **Not done:** real multi-session concurrent dispatch, real browser responsive interaction, end-to-end with native team actually enabled, future DSH version compatibility. The `0.2.2-rc.2` path uses public named-subagent APIs; older hosts retain the guarded per-call internal adapter. Arbitrary future host versions are **not** guaranteed compatible.
 - The additions above are **pure-function / offline regression coverage only**: `test/checks.test.mjs` (qaRequired, per-item checks gate, budget and usage projections), `test/ledger-chain.test.mjs` (`chainHash` / `verifyLedger` / anchor breaks) and the Node 22/24 matrix in `.github/workflows/ci.yml`. **No real model was called, and the accuracy of host-projected `usage` numbers was not verified.**
 - **Why this saves the parent model's money**: the contractors run in isolated child sessions that cannot see the parent context, so the files, command output, error logs and long tool transcripts of the execution never enter the parent session. The parent receives only a short self-written delivery summary (≤2000 chars, no pasted source; over-long summaries trigger one automatic redo, then fail — no truncation or compression) plus an on-demand artifact path, and spends its tokens on splitting work and per-order sign-off — not on doing the work itself. Which model the contractor uses is your choice (the roster may even follow the parent model); the saving comes from **keeping execution context off the expensive parent context**, not from a cheaper child model. We do **not** promise a specific saving amount, a fixed speed-up, or that model selection always reaches the child session (the board echoes declared vs actual so you can check).
 
 ## Install and choose versions
 
-**Version 0.5.1 includes the DSH `0.2.2-rc.2` compatibility path; the host is still an RC. Fully restart DSH after installing.**
+**Version 0.6.0 runs on DSH `0.3.0-rc.2` (declared `engines.dsh` `>=0.2.0-rc.1`); the host is still an RC. Fully restart DSH after installing.**
 
 | Use case | DeepSeek Harness | Foreman |
 | --- | --- | --- |
-| Current release compatibility | `0.2.2-rc.2` | `0.5.1` |
-| Existing supported range | `0.2.1-rc.2` | `0.5.1` |
-| Re-verified preview host | `0.2.2-rc.1` | `0.5.1` |
-| Older verified bridge host | `0.2.1-rc.5` | `0.5.1` |
-| Minimum installable host | `>=0.2.1-rc.2 <0.3.0-0` | `0.5.1` |
+| Current host (contract tests re-run against its real ASAR) | `0.3.0-rc.2` | `0.6.0` |
+| Earlier hosts the compatibility bridges still target (not re-verified in this release) | `0.2.1-rc.2` – `0.2.2-rc.2` | `0.6.0` |
+| Minimum installable host | `>=0.2.0-rc.1` | `0.6.0` |
 
-The declared `engines.dsh` range also covers the `0.2.2` prerelease line; CI verifies the specific hosts above, the installer accepts other hosts at or above the minimum.
+The declared `engines.dsh` range has no upper bound and the host matches it with prereleases included. CI runs the offline suite only; the real-ASAR contract tests need `DSH_HOST_ASAR`.
 
 ### From GitHub
 
@@ -85,9 +84,9 @@ Install it, then **fully restart DSH** — a browser refresh alone does not relo
 In the active DSH profile directory:
 
 ```bash
-npm install --save-exact dsh-agent-foreman@0.5.1
+npm install --save-exact dsh-agent-foreman@0.6.0
 # or, if the profile uses pnpm:
-pnpm add --save-exact dsh-agent-foreman@0.5.1
+pnpm add --save-exact dsh-agent-foreman@0.6.0
 ```
 
 A first manual install also needs `"dsh-agent-foreman"` in `dsh.profile.bundles` of the profile's `package.json` (merge it, do not overwrite other plugins). GitHub Release also ships a matching `.tgz` plus `SHA256SUMS.txt`. See [docs/INSTALL.md](docs/INSTALL.md) for the offline tarball, `file:` dev install, and the pnpm hard-link re-link caveat.
@@ -102,14 +101,14 @@ A first manual install also needs `"dsh-agent-foreman"` in `dsh.profile.bundles`
 ## Let an AI install it for you
 
 ```text
-Install the DeepSeek Harness plugin dsh-agent-foreman@0.5.1 for me:
+Install the DeepSeek Harness plugin dsh-agent-foreman@0.6.0 for me:
 
-1. Confirm my DSH version is >=0.2.1-rc.2 <0.3.0-0 and identify the target profile.
+1. Confirm my DSH version is >=0.2.0-rc.1 and identify the target profile.
 2. Prefer dsh plugin add Dclef/dsh-agent-foreman, or in that profile run
-   npm install --save-exact dsh-agent-foreman@0.5.1 (pnpm: pnpm add).
+   npm install --save-exact dsh-agent-foreman@0.6.0 (pnpm: pnpm add).
    On a first manual install merge "dsh-agent-foreman" into dsh.profile.bundles,
    without overwriting other plugins.
-3. Verify the installed version is 0.5.1; do not claim success unless you read the version.
+3. Verify the installed version is 0.6.0; do not claim success unless you read the version.
 4. Remind me to fully quit and restart DSH and open a new session; a browser refresh
    alone does not reload the host plugin.
 5. Do not modify the host ASAR, switch global models, or invent CLI commands.
@@ -197,6 +196,15 @@ A contractor is a name, an optional role (a lightweight trade label for routing,
 **Key difference**: native teams solve "how a crew collaborates"; Foreman adds only the two things they do not — **model-based dispatch** and **per-order independent review + rework**. Cabinet Mode leans on persona and visualization, 文渊阁 on a full persistent task system; both are heavier than Foreman. Pick by project size, do not stack them on the same work.
 
 ## Changelog
+
+### 0.6.0 (2026-12-17)
+
+- **ACP model contractors**: the roster can pick an ACP LLM provider (e.g. `antigravity-acp`) — catalog recognition, deferred automatic whitelist sync, reasoning-effort normalization, fast-fail on the team handshake and a graceful finish after a self-report.
+- **External ACP subagent channel**: external subagents providers such as `cursor` / `acp` / `claude-code` / `codex` are supported — `agentOptions` / `maxDepth` are trimmed by capability, the local native team mode is bypassed to reach subagents directly, and the prompt drops the `foreman_report` requirement.
+- **Fixed output schema validation**: `foreman_dispatch` / `foreman_review` / `foreman_status` accept `budget` / `usage` / `deliveryRedo` as null instead of failing with invalid output.
+- **Settings page**: follows the host light/dark theme, adds a top status overview with one-click whitelist sync, groups providers with one-click "add ACP contractor", and fixes the enable switch, box model and responsive layout.
+- **Host compatibility**: declared `engines.dsh` relaxed to `>=0.2.0-rc.1`, so the current DSH `0.3.0-rc.2` host loads the plugin; no plugin runtime code changed for the host update. The optional real-ASAR contract doubles now model the host's `provider.continuable` local-backend flag.
+- **262 tests: 260 passed, 0 failed, 2 skipped** with `DSH_HOST_ASAR` pointed at the real DSH `0.3.0-rc.2` ASAR (offline default: 252 tests, 248 passed, 0 failed, 4 skipped). New `test/acp-support.test.mjs`. No real model was called; no real-browser visual check was performed.
 
 ### 0.5.1 (2026-11-14)
 

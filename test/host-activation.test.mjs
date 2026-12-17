@@ -72,6 +72,8 @@ test('installed host activation contract (isolated providers/manager; no model c
     const { source, version } = readHost();
     const HostService = hostMethods(source);
     t.diagnostic(`DSH ${version}; test runtime ${process.version}; ${modulePath}`);
+    // Hosts before 0.3.0-rc.2 prepared the local request inside the provider; newer ones hand the provider to the manager untouched.
+    const preparesInProvider = source.includes('prepareContinuable');
 
     function fixture({ local = true, capabilities = {}, beforeDispatch } = {}) {
         const parent = Object.freeze({ id: 'parent', options: Object.freeze({ provider: 'parent-p', model: 'parent-m' }) });
@@ -79,6 +81,8 @@ test('installed host activation contract (isolated providers/manager; no model c
         const handle = Object.freeze({ childId: 'child', result: Promise.resolve({ output: [], stopReason: 'completed' }), dispose() {} });
         const provider = Object.freeze({
             name: 'backend', capabilities: Object.freeze({ agentOptions: true, depthLimit: true, ...capabilities }),
+            // Installed hosts since 0.3.0-rc.2 select the local backend by this flag.
+            ...(local ? { continuable: true } : {}),
             [local ? 'prepareContinuable' : 'start'](request) {
                 assert.strictEqual(this, provider);
                 calls.provider.push(request);
@@ -127,9 +131,9 @@ test('installed host activation contract (isolated providers/manager; no model c
             const calls = host.calls[local ? 'local' : 'external'];
             assert.equal(calls.length, 1);
             assert.equal(host.calls[local ? 'external' : 'local'].length, 0);
-            assert.equal(host.calls.provider.length, 1);
+            assert.equal(host.calls.provider.length, local && !preparesInProvider ? 0 : 1);
             const received = calls[0];
-            assert.strictEqual(host.calls.provider[0], received);
+            if (host.calls.provider.length === 1) assert.strictEqual(host.calls.provider[0], received);
             for (const [key, value] of Object.entries(host.spec.request))
                 assert.strictEqual(received[key], value, key);
             for (const key of Object.keys(host.spec).filter(key => key !== 'request'))
